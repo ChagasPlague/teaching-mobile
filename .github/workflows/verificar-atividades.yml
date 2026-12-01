@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   projetos:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -43,7 +43,7 @@ jobs:
           EXPO_NO_TELEMETRY: '1'
         run: npm run export:web
   estruturas:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -57,7 +57,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run check
   avaliador:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     defaults:
       run:

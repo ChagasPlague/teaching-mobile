@@ -26,7 +26,7 @@ permissions:
 jobs:
   motor-e-invariantes:
     name: Servidor, rubrica original e regressões
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +62,7 @@ jobs:
 
   navegador:
     name: Ficha Chromium — PDF, hash e recibo simulado
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
