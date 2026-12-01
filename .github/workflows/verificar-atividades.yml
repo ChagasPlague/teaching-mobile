@@ -1,0 +1,75 @@
+name: Verificação das atividades Mobile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  projetos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pasta:
+          - lessons/2/memory-project
+          - lessons/2/eda-project
+          - lessons/3/aula05-memorias
+          - lessons/3/aula05-eda
+          - lessons/aula-07-estado-filtros/projeto
+    defaults:
+      run:
+        working-directory: ${{ matrix.pasta }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global npm@11
+      - name: Instalar dependências
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm run typecheck
+      - run: npm test
+      - name: Checkpoints de acessibilidade
+        if: startsWith(matrix.pasta, 'lessons/3/')
+        run: |
+          npm run conferir
+          npm run contraste
+      - name: Compilar Expo Web
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: npm run export:web
+  estruturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: lessons/extra/atividade-estruturas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check
+  avaliador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: lessons/aula-07-estado-filtros/projeto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run nota
+      - uses: actions/upload-artifact@v4
+        with:
+          name: avaliacao-mobile-07
+          path: lessons/aula-07-estado-filtros/projeto/entrega/
+          if-no-files-found: error
