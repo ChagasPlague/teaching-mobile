@@ -14,3 +14,13 @@ A navegação, os formulários, as listas e os filtros estão implementados. As 
 ## Roteiros das atividades
 
 [Índice por aula, objetivos e enunciados oficiais](docs/roteiros/README.md). Os roteiros são referências de estudo e não substituem os registros de testes e entregas.
+
+## Materiais atualizados do professor
+
+- [Portal da disciplina](index.html)
+- [Guia Git oficial](docs/GUIA_GIT_UPSTREAM.md)
+- [Aula 05 — Memórias](lessons/3/aula05-memorias/README_ALUNO.md) · [EDA](lessons/3/aula05-eda/README_ALUNO.md)
+- [Aula 06 — prática](lessons/aula-06-navegacao-formularios/PRATICA.md)
+- [Aula 07 — projeto e missões](lessons/aula-07-estado-filtros/projeto/MISSOES.md)
+
+Os materiais oficiais novos foram integrados mantendo os projetos desenvolvidos em `lessons/2/`, seus manifestos e lockfiles. Os starters oficiais recém-recebidos são material de apoio e não substituem o trabalho anterior.
