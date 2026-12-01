@@ -1,283 +1,39 @@
-import { useState } from "react";
-import {
-  Image,
-  Pressable,
-  TextInput,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useRouter } from 'expo-router';
+import { useState,useEffect } from 'react';
+import { FlatList,Text,View,Image,ActivityIndicator } from 'react-native';
+import { useColecao } from '../src/colecao';
+import { classificarTela,filtrar,prepararLista,resumir } from '../src/missoes.mjs';
 
-type CategoriaMemoria = "Relato" | "Lugar" | "Celebração";
-
-interface Memoria {
-  id: number;
-  titulo: string;
-  comunidade: string;
-  categoria: CategoriaMemoria;
-  resumo: string;
-  ano?: number;
+import { Botao,Campo,Cartao,estilos } from '../src/ui';
+import type { Status } from '../src/missoes.mjs';
+const categorias=["Todas","Relato","Lugar","Celebração"];
+export default function Lista(){
+  const router=useRouter();
+  const ctx=useColecao();
+  const [status,setStatus]=useState<Status>('sucesso');
+  const [vazia,setVazia]=useState(false);
+  useEffect(()=>{if(status!=='carregando')return;const timer=setTimeout(()=>setStatus('sucesso'),500);return()=>clearTimeout(timer);},[status]);
+  const base=vazia?[]:ctx.registros;
+  const recorte=filtrar(base,ctx.busca,ctx.categoria,ctx.periodo);
+  const tela=classificarTela(status,base,recorte);
+  const resumo=resumir(recorte,'memorias');
+  function limpar(){ctx.setBusca('');ctx.setCategoria('Todas');ctx.setPeriodo('Todos');}
+  return <View style={estilos.tela}>
+    <FlatList data={tela==='conteudo'?prepararLista(recorte):[]} keyExtractor={linha=>linha.key}
+      ListHeaderComponent={<View>
+        <View style={estilos.linha}><Image source={require('../assets/icon.png')} accessible={false} style={{width:56,height:56,borderRadius:12}}/><Text style={estilos.titulo}>Memórias Quilombolas</Text></View>
+        <Text style={estilos.texto}>Dados fictícios, apenas para estudo.</Text>
+        <View style={estilos.linha}><Botao texto="Nova memória" acao={()=>router.push('/memorias/nova')}/></View>
+        <Campo rotulo="Buscar por título" valor={ctx.busca} mudar={ctx.setBusca}/>
+        <View style={estilos.linha}>{categorias.map(c=><Botao key={c} texto={c} selecionado={ctx.categoria===c} acao={()=>ctx.setCategoria(c)}/>)}</View>
+        
+        <View style={estilos.linha}><Botao texto="Limpar filtros" acao={limpar}/><Botao texto="Base vazia" acao={()=>{setVazia(true);setStatus('sucesso');}}/><Botao texto="Com dados" acao={()=>{setVazia(false);setStatus('sucesso');}}/><Botao texto="Simular erro" acao={()=>setStatus('erro')}/><Botao texto="Carregar" acao={()=>{setVazia(false);setStatus('carregando');}}/></View>
+        {tela==='carregando'&&<><ActivityIndicator/><Text accessibilityLiveRegion="polite" style={estilos.texto}>Carregando dados…</Text></>}
+        {tela==='erro'&&<><Text accessibilityRole="alert" style={estilos.erro}>Erro simulado ao carregar.</Text><Botao texto="Tentar novamente" acao={()=>{setVazia(false);setStatus('carregando');}}/></>}
+        {tela==='vazia'&&<Text style={estilos.texto}>A coleção está vazia.</Text>}
+        {tela==='semResultado'&&<Text style={estilos.texto}>Nenhum registro corresponde aos filtros.</Text>}
+        {status==='sucesso'&&<View style={estilos.cartao}><Text style={estilos.nome}>{resumo.total} memórias · {resumo.segundo} categorias</Text>{resumo.barras.map(b=><View key={b.nome} style={{marginTop:8}}><Text style={estilos.texto}>{b.texto}</Text><View style={{height:12,backgroundColor:'#CBD5E1',borderRadius:6,overflow:'hidden'}}><View style={{height:12,width:`${b.largura}%`,backgroundColor:'#166534'}}/></View></View>)}</View>}
+        </View>}
+      renderItem={({item:{item}})=><Cartao rotulo={item.titulo} acao={()=>router.push({pathname:'/memorias/[id]',params:{id:String(item.id)}})}><Text style={estilos.nome}>{item.titulo}</Text><Text style={estilos.texto}>{item.categoria}{item.comunidade?' · '+item.comunidade:''}</Text></Cartao>}/>
+  </View>;
 }
-
-// Dados inteiramente fictícios para uso didático.
-const MEMORIAS: Memoria[] = [
-  {
-    id: 1,
-    titulo: "História do caminho antigo",
-    comunidade: "Comunidade Fictícia A",
-    categoria: "Relato",
-    resumo: "Um relato simulado sobre caminhos usados entre casas e roçados.",
-    ano: 1987,
-  },
-  {
-    id: 2,
-    titulo: "Praça das conversas",
-    comunidade: "Comunidade Fictícia B",
-    categoria: "Lugar",
-    resumo: "Uma descrição simulada de um espaço de encontro comunitário.",
-    ano: 2004,
-  },
-  {
-    id: 3,
-    titulo: "Celebração da colheita",
-    comunidade: "Comunidade Fictícia C",
-    categoria: "Celebração",
-    resumo: "Um registro simulado sobre partilha, música e memória coletiva.",
-    ano: 2012,
-  },
-  {
-    id: 4,
-    titulo: "Fonte do encontro",
-    comunidade: "Comunidade Fictícia D",
-    categoria: "Lugar",
-    resumo: "Um lugar fictício de encontro e troca de histórias entre gerações.",
-    ano: 2016,
-  },
-];
-
-type CartaoMemoriaProps = {
-  memoria: Memoria;
-  selecionada: boolean;
-  aoSelecionar: (id: number) => void;
-};
-
-function criarLegenda(memoria: Memoria): string {
-  const ano = memoria.ano === undefined ? "" : ` · ${memoria.ano}`;
-  return `${memoria.categoria} · ${memoria.comunidade}${ano}`;
-}
-
-function CartaoMemoria({
-  memoria,
-  selecionada,
-  aoSelecionar,
-}: CartaoMemoriaProps) {
-  return (
-    <Pressable
-      onPress={() => aoSelecionar(memoria.id)}
-      accessibilityRole="button"
-      accessibilityLabel={memoria.titulo}
-      accessibilityState={{ selected: selecionada }}
-      style={({ pressed }) => [styles.cartao, selecionada && styles.cartaoSelecionado, pressed && { opacity: 0.75 }]}
-    >
-      <Text style={styles.tituloCartao}>{memoria.titulo}</Text>
-      <Text style={styles.legenda}>{criarLegenda(memoria)}</Text>
-      <Text style={styles.acao}>
-        {selecionada ? "Toque para fechar" : "Toque para conhecer"}
-      </Text>
-    </Pressable>
-  );
-}
-
-export default function Index() {
-  const [idSelecionada, setIdSelecionada] = useState<number | null>(null);
-
-  const [busca, setBusca] = useState("");
-  const [categoria, setCategoria] = useState<CategoriaMemoria | "Todas">("Todas");
-  const categorias = ["Todas", "Relato", "Lugar", "Celebração"] as const;
-  const memoriasVisiveis = MEMORIAS.filter(memoria =>
-    memoria.titulo.toLowerCase().includes(busca.trim().toLowerCase()) &&
-    (categoria === "Todas" || memoria.categoria === categoria)
-  );
-
-  const memoriaSelecionada = memoriasVisiveis.find(
-    (memoria) => memoria.id === idSelecionada,
-  );
-
-  function alternarSelecao(id: number): void {
-    setIdSelecionada((idAtual) => (idAtual === id ? null : id));
-  }
-
-  return (
-    <SafeAreaView style={styles.tela}>
-      <ScrollView contentContainerStyle={styles.conteudo}>
-        <Image source={require("../assets/icon.png")} style={styles.imagem} accessible={false} />
-        <Text style={styles.marca}>IFMA · PROTÓTIPO DIDÁTICO</Text>
-        <Text style={styles.titulo}>Memórias Quilombolas</Text>
-        <Text style={styles.introducao}>
-          Selecione um registro fictício para visualizar seus detalhes.
-        </Text>
-
-        <Text style={styles.introducao}>Buscar pelo título</Text>
-        <TextInput accessibilityLabel="Buscar memória" value={busca} onChangeText={setBusca}
-          placeholder="Digite um título" placeholderTextColor="#64748B" style={styles.busca} />
-        <View style={styles.filtros}>
-          {categorias.map(item => (
-            <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: categoria === item }}
-              onPress={() => setCategoria(item)}
-              style={({ pressed }) => [styles.filtro, categoria === item && styles.filtroAtivo, pressed && { opacity: 0.75 }]}>
-              <Text style={[styles.filtroTexto, categoria === item && styles.filtroTextoAtivo]}>{item}</Text>
-            </Pressable>
-          ))}
-          <Pressable accessibilityRole="button" onPress={() => { setBusca(""); setCategoria("Todas"); }} style={styles.filtro}>
-            <Text style={styles.filtroTexto}>Limpar filtros</Text>
-          </Pressable>
-        </View>
-        <Text accessibilityLiveRegion="polite" style={styles.introducao}>{memoriasVisiveis.length} memórias · {new Set(memoriasVisiveis.map(item => item.categoria)).size} categorias</Text>
-        {memoriasVisiveis.length === 0 && <Text style={styles.semResultado}>Nenhuma memória corresponde aos filtros.</Text>}
-        <View style={styles.lista}>
-          {memoriasVisiveis.map((memoria) => (
-            <CartaoMemoria
-              key={memoria.id}
-              memoria={memoria}
-              selecionada={memoria.id === idSelecionada}
-              aoSelecionar={alternarSelecao}
-            />
-          ))}
-        </View>
-
-        {memoriaSelecionada ? (
-          <View style={styles.detalhes}>
-            <Text style={styles.rotuloDetalhes}>MEMÓRIA SELECIONADA</Text>
-            <Text style={styles.tituloDetalhes}>
-              {memoriaSelecionada.titulo}
-            </Text>
-            <Text style={styles.textoDetalhes}>
-              {memoriaSelecionada.resumo}
-            </Text>
-            {memoriaSelecionada.ano !== undefined ? (
-              <Text style={styles.textoDetalhes}>
-                Ano: {memoriaSelecionada.ano}
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={styles.vazio}>Nenhuma memória selecionada.</Text>
-        )}
-
-        <Text style={styles.aviso}>
-          Dados fictícios: não representam comunidades ou acontecimentos reais.
-        </Text>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-const styles = StyleSheet.create({
-  imagem: { width: 64, height: 64, borderRadius: 12, marginBottom: 12 },
-  busca: { borderColor: "#64748B", borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 48, color: "#0F172A", backgroundColor: "#FFFFFF", marginTop: 8 },
-  filtros: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  filtro: { padding: 12, minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: "#166534", borderRadius: 8, backgroundColor: "#FFFFFF" },
-  filtroAtivo: { backgroundColor: "#166534" },
-  filtroTexto: { color: "#166534", fontWeight: "700" },
-  filtroTextoAtivo: { color: "#FFFFFF" },
-  semResultado: { color: "#334155", marginVertical: 16, fontSize: 15 },
-
-  tela: {
-    flex: 1,
-    backgroundColor: "#F8FAFC",
-  },
-  conteudo: {
-    padding: 20,
-    paddingBottom: 36,
-  },
-  marca: {
-    color: "#B91C1C",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-  },
-  titulo: {
-    color: "#166534",
-    fontSize: 30,
-    fontWeight: "800",
-    marginTop: 6,
-  },
-  introducao: {
-    color: "#334155",
-    fontSize: 16,
-    lineHeight: 23,
-    marginTop: 8,
-  },
-  lista: {
-    marginTop: 20,
-  },
-  cartao: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#CBD5E1",
-    borderRadius: 12,
-    borderWidth: 2,
-    marginBottom: 12,
-    minHeight: 48,
-    padding: 16,
-  },
-  cartaoSelecionado: {
-    backgroundColor: "#F0FDF4",
-    borderColor: "#2F9E41",
-  },
-  tituloCartao: {
-    color: "#0F172A",
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  legenda: {
-    color: "#475569",
-    fontSize: 14,
-    marginTop: 5,
-  },
-  acao: {
-    color: "#166534",
-    fontSize: 14,
-    fontWeight: "700",
-    marginTop: 10,
-  },
-  detalhes: {
-    backgroundColor: "#166534",
-    borderRadius: 12,
-    marginTop: 8,
-    padding: 18,
-  },
-  rotuloDetalhes: {
-    color: "#DCFCE7",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.7,
-  },
-  tituloDetalhes: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "800",
-    marginTop: 5,
-  },
-  textoDetalhes: {
-    color: "#F0FDF4",
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 8,
-  },
-  vazio: {
-    color: "#64748B",
-    fontSize: 15,
-    marginTop: 10,
-    textAlign: "center",
-  },
-  aviso: {
-    color: "#64748B",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 20,
-    textAlign: "center",
-  },
-});
-
