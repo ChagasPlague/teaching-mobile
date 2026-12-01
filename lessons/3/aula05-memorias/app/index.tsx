@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartaoMemoria } from "../components/CartaoMemoria";
 import { MEMORIAS } from "../src/dominio";
@@ -15,6 +15,10 @@ export default function Index() {
   return (
     <SafeAreaView style={styles.tela}>
       <ScrollView contentContainerStyle={styles.conteudo}>
+        <View style={styles.cabecalho}>
+          <Image source={require("../assets/images/arquivo-didatico.png")} style={styles.imagem} accessible={false}/>
+          <View style={styles.chamada}><Text style={styles.marca}>ACERVO DIDÁTICO</Text><Text style={styles.introducao}>Explore relatos, lugares e celebrações.</Text></View>
+        </View>
         <Text style={styles.marca}>IFMA · PROTÓTIPO DIDÁTICO</Text>
         <Text style={styles.titulo}>Memórias Quilombolas</Text>
         <Text style={styles.introducao}>Selecione um registro fictício para visualizar seus detalhes.</Text>
@@ -37,7 +41,7 @@ export default function Index() {
             <Text style={styles.texto}>{memoriaSelecionada.resumo}</Text>
           </View>
         ) : (
-          <Text style={styles.vazio}>Nenhuma memória selecionada.</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.vazio}>Nenhuma memória selecionada.</Text>
         )}
 
         <Text style={styles.aviso}>DADOS FICTÍCIOS · Não representam comunidades ou acontecimentos reais.</Text>
@@ -47,6 +51,9 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
+  cabecalho: { flexDirection: "row", gap: 12, alignItems: "center", marginBottom: 16 },
+  imagem: { width: 84, height: 84, borderRadius: 12 },
+  chamada: { flex: 1 },
   tela: { flex: 1, backgroundColor: "#F8FAFC" },
   conteudo: { padding: 20, paddingBottom: 36, width: "100%", maxWidth: 720, alignSelf: "center" },
   marca: { color: "#B91C1C", fontSize: 12, fontWeight: "700" },

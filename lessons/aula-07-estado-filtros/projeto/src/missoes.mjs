@@ -1,10 +1,5 @@
 // Edite estas QUATRO funções. Preserve assinaturas e contratos de MISSOES.md.
 // O avaliador e o aplicativo importam este mesmo arquivo.
-function pendente(missao) {
-  const erro = new Error(`Implemente ${missao} em src/missoes.mjs.`);
-  erro.name = 'MissaoPendente';
-  throw erro;
-}
 
 /**
  * M1 · Estado da tela — até 2 pontos.
@@ -14,8 +9,9 @@ function pendente(missao) {
  * @returns {import('./tipos').Tela}
  */
 export function classificarTela(status, base, visiveis) {
-  // TODO M1: carregando/erro antes de vazio; diferencie base vazia de filtro vazio.
-  return pendente('M1 — Estado da tela');
+  if (status === 'carregando' || status === 'erro') return status;
+  if (!base.length) return 'vazia';
+  return visiveis.length ? 'conteudo' : 'semResultado';
 }
 
 /**
@@ -27,9 +23,8 @@ export function classificarTela(status, base, visiveis) {
  * @returns {import('./tipos').Registro[]}
  */
 export function filtrar(registros, busca, categoria = 'Todas', periodo = 'Todos') {
-  // TODO M2: título com trim/toLowerCase; texto E categoria E período.
-  // Mantemos acentos: "praca" não é equivalente a "praça" nesta regra didática.
-  return pendente('M2 — Busca e filtros');
+  const termo = busca.trim().toLowerCase();
+  return registros.filter(item => item.titulo.trim().toLowerCase().includes(termo) && (categoria === 'Todas' || item.categoria === categoria) && (periodo === 'Todos' || item.periodo === periodo));
 }
 
 /**
@@ -38,9 +33,7 @@ export function filtrar(registros, busca, categoria = 'Todas', periodo = 'Todos'
  * @returns {import('./tipos').Linha[]}
  */
 export function prepararLista(visiveis) {
-  // TODO M3: um { key: String(item.id), item } para cada registro do recorte.
-  // Preserve a ordem e todos os dados de cada registro. Não use a posição como ID.
-  return pendente('M3 — Lista com identidade');
+  return visiveis.map(item => ({ key: String(item.id), item }));
 }
 
 /**
@@ -50,9 +43,21 @@ export function prepararLista(visiveis) {
  * @returns {import('./tipos').Resumo}
  */
 export function resumir(visiveis, trilha) {
-  // TODO M4: total e segundo descrevem o recorte; veja contratos em MISSOES.md.
-  // Memórias: conte por categoria, escala comum pelo maior valor.
-  // EDA: somente percentuais finitos entre 0 e 100 nas barras; escala 0–100.
-  // Cada barra contém nome, valor, unidade, largura (0–100) e texto acessível.
-  return pendente('M4 — Resumo visual');
+  const total = visiveis.length;
+  if (trilha === 'memorias') {
+    /** @type {Map<string, number>} */
+    const contagens = new Map();
+    for (const item of visiveis) contagens.set(item.categoria, (contagens.get(item.categoria) || 0) + 1);
+    const max = Math.max(1, ...contagens.values());
+    return { total, segundo: contagens.size, barras: Array.from(contagens, ([nome, valor]) => ({
+      nome, valor, unidade: 'memórias', largura: 100 * valor / max, texto: nome + ': ' + valor + ' memórias'
+    })) };
+  }
+  const barras = visiveis.flatMap(item => {
+    const valor = item.valor;
+    if (item.unidade !== '%' || typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 100) return [];
+    const nome = item.titulo + ' — ' + (item.periodo || 'sem período');
+    return [{ nome, valor, unidade: '%', largura: valor, texto: nome + ': ' + valor + '%' }];
+  });
+  return { total, segundo: visiveis.filter(item => item.categoria === 'atencao').length, barras };
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartaoIndicador } from "../components/CartaoIndicador";
 import { INDICADORES } from "../src/dominio";
@@ -15,6 +15,10 @@ export default function Index() {
   return (
     <SafeAreaView style={styles.tela}>
       <ScrollView contentContainerStyle={styles.conteudo}>
+        <View style={styles.cabecalho}>
+          <Image source={require("../assets/images/painel-didatico.png")} style={styles.imagem} accessible={false}/>
+          <View style={styles.chamada}><Text style={styles.marca}>PAINEL DIDÁTICO</Text><Text style={styles.introducao}>Acompanhe os indicadores agregados.</Text></View>
+        </View>
         <Text style={styles.marca}>IFMA · PROTÓTIPO DIDÁTICO</Text>
         <Text style={styles.titulo}>Painel EDA</Text>
         <Text style={styles.introducao}>Indicadores simulados de permanência estudantil.</Text>
@@ -23,13 +27,16 @@ export default function Index() {
         <View style={styles.controles}>
           <Pressable
             onPress={alternarFiltro}
-            style={[styles.botao, somenteAtencao && styles.botaoAtivo]}
+            accessibilityRole="button"
+            accessibilityLabel={somenteAtencao ? "Mostrar todos os indicadores" : "Mostrar somente indicadores em atenção"}
+            accessibilityState={{ selected: somenteAtencao }}
+            style={({ pressed }) => [styles.botao, somenteAtencao && styles.botaoAtivo, pressed && styles.pressionado]}
           >
             <Text style={[styles.textoBotao, somenteAtencao && styles.textoBotaoAtivo]}>
               {somenteAtencao ? "Mostrar todos" : "Somente atenção"}
             </Text>
           </Pressable>
-          <Text style={styles.contagem}>{indicadoresVisiveis.length} exibidos</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.contagem}>{indicadoresVisiveis.length} exibidos</Text>
         </View>
 
         <View style={styles.lista}>
@@ -43,14 +50,18 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
+  cabecalho: { flexDirection: "row", gap: 12, alignItems: "center", marginBottom: 16 },
+  imagem: { width: 84, height: 84, borderRadius: 12 },
+  chamada: { flex: 1 },
+  pressionado: { opacity: 0.75 },
   tela: { flex: 1, backgroundColor: "#F8FAFC" },
   conteudo: { padding: 20, paddingBottom: 36, width: "100%", maxWidth: 720, alignSelf: "center" },
   marca: { color: "#B91C1C", fontSize: 12, fontWeight: "700" },
   titulo: { color: "#166534", fontSize: 30, fontWeight: "800", marginTop: 6 },
   introducao: { color: "#334155", fontSize: 16, lineHeight: 23, marginTop: 8 },
   aviso: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 8 },
-  controles: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginTop: 20 },
-  botao: { backgroundColor: "#FFFFFF", borderColor: "#166534", borderRadius: 999, borderWidth: 2, paddingHorizontal: 16, paddingVertical: 10 },
+  controles: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginTop: 20 },
+  botao: { backgroundColor: "#FFFFFF", borderColor: "#166534", borderRadius: 999, borderWidth: 2, paddingHorizontal: 16, paddingVertical: 10, minHeight: 48, justifyContent: "center" },
   botaoAtivo: { backgroundColor: "#166534" },
   textoBotao: { color: "#166534", fontSize: 14, fontWeight: "700" },
   textoBotaoAtivo: { color: "#FFFFFF" },
