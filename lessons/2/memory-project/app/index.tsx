@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
+  Image,
   Pressable,
+  TextInput,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -74,7 +76,10 @@ function CartaoMemoria({
   return (
     <Pressable
       onPress={() => aoSelecionar(memoria.id)}
-      style={[styles.cartao, selecionada && styles.cartaoSelecionado]}
+      accessibilityRole="button"
+      accessibilityLabel={memoria.titulo}
+      accessibilityState={{ selected: selecionada }}
+      style={({ pressed }) => [styles.cartao, selecionada && styles.cartaoSelecionado, pressed && { opacity: 0.75 }]}
     >
       <Text style={styles.tituloCartao}>{memoria.titulo}</Text>
       <Text style={styles.legenda}>{criarLegenda(memoria)}</Text>
@@ -88,7 +93,15 @@ function CartaoMemoria({
 export default function Index() {
   const [idSelecionada, setIdSelecionada] = useState<number | null>(null);
 
-  const memoriaSelecionada = MEMORIAS.find(
+  const [busca, setBusca] = useState("");
+  const [categoria, setCategoria] = useState<CategoriaMemoria | "Todas">("Todas");
+  const categorias = ["Todas", "Relato", "Lugar", "Celebração"] as const;
+  const memoriasVisiveis = MEMORIAS.filter(memoria =>
+    memoria.titulo.toLowerCase().includes(busca.trim().toLowerCase()) &&
+    (categoria === "Todas" || memoria.categoria === categoria)
+  );
+
+  const memoriaSelecionada = memoriasVisiveis.find(
     (memoria) => memoria.id === idSelecionada,
   );
 
@@ -99,14 +112,32 @@ export default function Index() {
   return (
     <SafeAreaView style={styles.tela}>
       <ScrollView contentContainerStyle={styles.conteudo}>
+        <Image source={require("../assets/icon.png")} style={styles.imagem} accessible={false} />
         <Text style={styles.marca}>IFMA · PROTÓTIPO DIDÁTICO</Text>
         <Text style={styles.titulo}>Memórias Quilombolas</Text>
         <Text style={styles.introducao}>
           Selecione um registro fictício para visualizar seus detalhes.
         </Text>
 
+        <Text style={styles.introducao}>Buscar pelo título</Text>
+        <TextInput accessibilityLabel="Buscar memória" value={busca} onChangeText={setBusca}
+          placeholder="Digite um título" placeholderTextColor="#64748B" style={styles.busca} />
+        <View style={styles.filtros}>
+          {categorias.map(item => (
+            <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: categoria === item }}
+              onPress={() => setCategoria(item)}
+              style={({ pressed }) => [styles.filtro, categoria === item && styles.filtroAtivo, pressed && { opacity: 0.75 }]}>
+              <Text style={[styles.filtroTexto, categoria === item && styles.filtroTextoAtivo]}>{item}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => { setBusca(""); setCategoria("Todas"); }} style={styles.filtro}>
+            <Text style={styles.filtroTexto}>Limpar filtros</Text>
+          </Pressable>
+        </View>
+        <Text accessibilityLiveRegion="polite" style={styles.introducao}>{memoriasVisiveis.length} memórias · {new Set(memoriasVisiveis.map(item => item.categoria)).size} categorias</Text>
+        {memoriasVisiveis.length === 0 && <Text style={styles.semResultado}>Nenhuma memória corresponde aos filtros.</Text>}
         <View style={styles.lista}>
-          {MEMORIAS.map((memoria) => (
+          {memoriasVisiveis.map((memoria) => (
             <CartaoMemoria
               key={memoria.id}
               memoria={memoria}
@@ -144,6 +175,15 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
+  imagem: { width: 64, height: 64, borderRadius: 12, marginBottom: 12 },
+  busca: { borderColor: "#64748B", borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 48, color: "#0F172A", backgroundColor: "#FFFFFF", marginTop: 8 },
+  filtros: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  filtro: { padding: 12, minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: "#166534", borderRadius: 8, backgroundColor: "#FFFFFF" },
+  filtroAtivo: { backgroundColor: "#166534" },
+  filtroTexto: { color: "#166534", fontWeight: "700" },
+  filtroTextoAtivo: { color: "#FFFFFF" },
+  semResultado: { color: "#334155", marginVertical: 16, fontSize: 15 },
+
   tela: {
     flex: 1,
     backgroundColor: "#F8FAFC",
@@ -179,6 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 2,
     marginBottom: 12,
+    minHeight: 48,
     padding: 16,
   },
   cartaoSelecionado: {
