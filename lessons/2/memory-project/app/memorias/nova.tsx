@@ -23,7 +23,7 @@ export default function Novo(){
     const id=cadastrar(resultado.dados,categoria);
     router.replace({pathname:'/memorias/[id]',params:{id}});
   }
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={estilos.tela}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[estilos.tela,{flex:undefined,flexGrow:1}]}>
     <Text style={estilos.titulo}>Nova memória</Text>
     <Campo rotulo="Título (mínimo 3 caracteres)" valor={titulo} mudar={v=>{setTitulo(v);setErros(e=>({...e,titulo:''}));}} erro={erros.titulo}/>
     <Campo rotulo="Descrição (mínimo 10 caracteres)" valor={resumo} mudar={v=>{setResumo(v);setErros(e=>({...e,resumo:''}));}} erro={erros.resumo} multiline/>

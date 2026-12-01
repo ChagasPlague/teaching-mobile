@@ -189,3 +189,8 @@ Entregue:
 Adicione um quarto indicador fictício à coleção `INDICADORES`, respeitando integralmente a interface `IndicadorEDA` e os tipos já definidos.
 
 O desafio deve reutilizar a estrutura existente. Não é necessário adicionar API, banco de dados, gráficos ou bibliotecas externas.
+
+
+## Continuação das aulas 05–07
+
+A versão atual usa Expo Router. Consulte [o guia atualizado](../../../docs/PENDENCIAS-MOBILE.md). Na pasta do projeto, use `npm ci`, `npm test`, `npm run typecheck` e `npm run web`. A lógica passou por 23 verificações próprias e pelos 20 critérios públicos de funções da Aula 07. A interface e o ambiente Expo ainda não foram executados remotamente.

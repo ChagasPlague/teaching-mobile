@@ -32,4 +32,6 @@ export const dadosIniciais:Registro[] = [
     resumo: "Um lugar fictício de encontro e troca de histórias entre gerações.",
     ano: 2016,
   },
+  { id: 5, titulo: 'Oficina de histórias', comunidade: 'Comunidade Fictícia E', categoria: 'Relato', resumo: 'Exemplo inventado de uma roda de histórias.', ano: 2020 },
+  { id: 6, titulo: 'Lembrança da praça', comunidade: 'Comunidade Fictícia F', categoria: 'Relato', resumo: 'Registro inventado de uma conversa na praça.', ano: 2021 },
 ];
